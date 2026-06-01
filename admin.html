@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Çiftyürek Admin Panel</title>
+  <style>
+    :root {
+      --navy: #0d2a5e;
+      --blue: #1a4db3;
+      --red: #c8172f;
+      --white: #ffffff;
+      --light: #f0f4fb;
+      --border: #dde3f0;
+      --muted: #5a6585;
+      --green: #16a34a;
+      --orange: #ea580c;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: var(--light); color: #1a1f2e; }
+
+    /* LOGIN */
+    #login-screen {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #081d47, #1a3a7a);
+    }
+    .login-box {
+      background: white;
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      text-align: center;
+    }
+    .login-logo {
+      font-size: 2rem; font-weight: 900; color: var(--navy);
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+    .login-sub { font-size: .8rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+    .login-box label { display: block; text-align: left; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+    .login-box input {
+      width: 100%; padding: 12px 14px; border: 2px solid var(--border);
+      border-radius: 8px; font-size: .95rem; outline: none; margin-bottom: 16px;
+      transition: border-color .2s;
+    }
+    .login-box input:focus { border-color: var(--blue); }
+    .login-btn {
+      width: 100%; background: var(--navy); color: white; border: none;
+      padding: 14px; border-radius: 8px; font-size: 1rem; font-weight: 700;
+      cursor: pointer; transition: background .2s; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .login-btn:hover { background: var(--blue); }
+    .login-error { color: var(--red); font-size: .85rem; margin-top: 10px; display: none; }
+
+    /* ADMIN LAYOUT */
+    #admin-screen { display: none; min-height: 100vh; }
+    .admin-header {
+      background: linear-gradient(135deg, var(--navy), #1a3a7a);
+      padding: 0 32px; height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .admin-header-title { color: white; font-weight: 800; font-size: 1.1rem; letter-spacing: .5px; }
+    .admin-header-title span { color: #f5a623; }
+    .logout-btn {
+      background: rgba(255,255,255,.12); color: white; border: 1px solid rgba(255,255,255,.2);
+      padding: 7px 16px; border-radius: 6px; cursor: pointer; font-size: .85rem; font-weight: 600;
+      transition: background .2s;
+    }
+    .logout-btn:hover { background: rgba(255,255,255,.2); }
+
+    .admin-body { display: flex; min-height: calc(100vh - 64px); }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 220px; background: white; border-right: 1px solid var(--border);
+      padding: 24px 0; flex-shrink: 0;
+    }
+    .sidebar-menu { list-style: none; }
+    .sidebar-menu li a {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 24px; color: var(--muted); text-decoration: none;
+      font-weight: 600; font-size: .9rem; transition: all .2s;
+      border-left: 3px solid transparent;
+    }
+    .sidebar-menu li a:hover, .sidebar-menu li a.active {
+      background: var(--light); color: var(--navy);
+      border-left-color: var(--red);
+    }
+    .sidebar-menu li a .icon { font-size: 1.1rem; }
+    .sidebar-section {
+      font-size: .7rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); padding: 20px 24px 8px; opacity: .6;
+    }
+
+    /* MAIN CONTENT */
+    .main-content { flex: 1; padding: 32px; overflow-y: auto; }
+
+    /* PAGE SECTIONS */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 1.6rem; font-weight: 800; color: var(--navy); }
+    .page-header p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+
+    /* STATS CARDS */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card {
+      background: white; border-radius: 12px; padding: 20px 22px;
+      border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+    .stat-card .stat-val { font-size: 2rem; font-weight: 900; color: var(--navy); line-height: 1; }
+    .stat-card .stat-lbl { font-size: .8rem; color: var(--muted); font-weight: 600; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-card.red .stat-val { color: var(--red); }
+    .stat-card.green .stat-val { color: var(--green); }
+    .stat-card.orange .stat-val { color: var(--orange); }
+
+    /* TOOLBAR */
+    .toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+    .toolbar-left { display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-input {
+      padding: 9px 14px; border: 2px solid var(--border); border-radius: 8px;
+      font-size: .9rem; outline: none; width: 240px; transition: border-color .2s;
+    }
+    .search-input:focus { border-color: var(--blue); }
+    .filter-select {
+      padding: 9px 14px; border: 2px solid var(--border); border-radius: 8px;
+      font-size: .9rem; outline: none; cursor: pointer;
+    }
+
+    /* BUTTONS */
+    .btn { padding: 9px 18px; border-radius: 8px; border: none; font-weight: 700; font-size: .88rem; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--navy); color: white; }
+    .btn-primary:hover { background: var(--blue); }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-danger:hover { background: #a00f20; }
+    .btn-success { background: var(--green); color: white; }
+    .btn-success:hover { background: #15803d; }
+    .btn-outline { background: white; color: var(--navy); border: 2px solid var(--border); }
+    .btn-outline:hover { border-color: var(--navy); }
+    .btn-sm { padding: 6px 12px; font-size: .8rem; border-radius: 6px; }
+
+    /* TABLE */
+    .table-wrap { background: white; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--light); }
+    thead th { padding: 12px 16px; text-align: left; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+    tbody tr { border-top: 1px solid var(--border); transition: background .15s; }
+    tbody tr:hover { background: #f8faff; }
+    tbody td { padding: 12px 16px; font-size: .88rem; vertical-align: middle; }
+    .truck-thumb { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; background: var(--light); }
+    .truck-thumb-placeholder { width: 64px; height: 44px; border-radius: 6px; background: var(--light); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+    .badge-active { background: #dcfce7; color: var(--green); }
+    .badge-passive { background: #fee2e2; color: var(--red); }
+    .badge-cat { background: #dbeafe; color: var(--blue); }
+    .price-cell { font-weight: 800; color: var(--red); }
+    .actions { display: flex; gap: 6px; }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: white; border-radius: 16px; width: 640px; max-width: 95vw;
+      max-height: 90vh; overflow-y: auto;
+      transform: translateY(20px); transition: transform .2s;
+      box-shadow: 0 24px 60px rgba(0,0,0,.25);
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header {
+      padding: 22px 28px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: white; z-index: 1;
+    }
+    .modal-header h2 { font-size: 1.1rem; font-weight: 800; color: var(--navy); }
+    .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--muted); line-height: 1; padding: 4px; }
+    .modal-body { padding: 24px 28px; }
+    .modal-footer { padding: 16px 28px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* FORM */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 10px 12px; border: 2px solid var(--border); border-radius: 8px;
+      font-size: .9rem; outline: none; transition: border-color .2s; font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--blue); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    /* IMAGE UPLOAD */
+    .img-upload-area {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 24px;
+      text-align: center; cursor: pointer; transition: all .2s; position: relative;
+    }
+    .img-upload-area:hover { border-color: var(--blue); background: #f0f7ff; }
+    .img-upload-area input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+    .img-upload-area .upload-icon { font-size: 2rem; margin-bottom: 8px; }
+    .img-upload-area p { font-size: .85rem; color: var(--muted); }
+    .img-previews { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .img-preview-item { position: relative; }
+    .img-preview-item img { width: 80px; height: 60px; object-fit: cover; border-radius: 6px; border: 2px solid var(--border); }
+    .img-preview-item .remove-img {
+      position: absolute; top: -6px; right: -6px;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--red); color: white; border: none;
+      font-size: .7rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      line-height: 1;
+    }
+
+    /* CONFIRM DIALOG */
+    .confirm-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2000; opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .confirm-overlay.open { opacity: 1; pointer-events: all; }
+    .confirm-box {
+      background: white; border-radius: 14px; padding: 32px 28px; width: 360px;
+      text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.2);
+    }
+    .confirm-box .confirm-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .confirm-box h3 { font-size: 1.1rem; font-weight: 800; color: var(--navy); margin-bottom: 8px; }
+    .confirm-box p { color: var(--muted); font-size: .88rem; margin-bottom: 22px; }
+    .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+      background: var(--navy); color: white; padding: 14px 20px;
+      border-radius: 10px; font-weight: 600; font-size: .9rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,.2);
+      transform: translateY(80px); opacity: 0; transition: all .3s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { background: var(--green); }
+    .toast.error { background: var(--red); }
+
+    /* SETTINGS PAGE */
+    .settings-card { background: white; border-radius: 12px; border: 1px solid var(--border); padding: 28px; margin-bottom: 20px; }
+    .settings-card h3 { font-size: 1rem; font-weight: 800; color: var(--navy); margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: .95rem; }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🚛 Çiftyürek</div>
+    <div class="login-sub">Admin Panel</div>
+    <div class="form-group">
+      <label>Kullanıcı Adı</label>
+      <input type="text" id="login-user" placeholder="admin" onkeydown="if(event.key==='Enter') doLogin()"/>
+    </div>
+    <div class="form-group" style="margin-bottom:20px">
+      <label>Şifre</label>
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') doLogin()"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Giriş Yap</button>
+    <div class="login-error" id="login-error">❌ Kullanıcı adı veya şifre hatalı!</div>
+  </div>
+</div>
+
+<!-- ── ADMIN ── -->
+<div id="admin-screen">
+  <header class="admin-header">
+    <div class="admin-header-title">🚛 Çiftyürek <span>Admin Panel</span></div>
+    <button class="logout-btn" onclick="doLogout()">⏻ Çıkış</button>
+  </header>
+  <div class="admin-body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <ul class="sidebar-menu">
+        <div class="sidebar-section">Menü</div>
+        <li><a href="#" class="active" onclick="showPage('dashboard',this)"><span class="icon">📊</span> Dashboard</a></li>
+        <li><a href="#" onclick="showPage('trucks',this)"><span class="icon">🚛</span> İlanlar</a></li>
+        <li><a href="#" onclick="showPage('settings',this)"><span class="icon">⚙️</span> Ayarlar</a></li>
+      </ul>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="page-dashboard">
+        <div class="page-header">
+          <h1>Dashboard</h1>
+          <p>Genel bakış ve istatistikler</p>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-val" id="stat-total">0</div><div class="stat-lbl">Toplam İlan</div></div>
+          <div class="stat-card green"><div class="stat-val" id="stat-active">0</div><div class="stat-lbl">Aktif İlan</div></div>
+          <div class="stat-card red"><div class="stat-val" id="stat-passive">0</div><div class="stat-lbl">Pasif İlan</div></div>
+          <div class="stat-card orange"><div class="stat-val" id="stat-brands">0</div><div class="stat-lbl">Farklı Marka</div></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fotoğraf</th><th>Araç</th><th>Yıl</th><th>Fiyat</th><th>Durum</th><th>İşlem</th></tr></thead>
+            <tbody id="dash-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- İLANLAR -->
+      <div class="page" id="page-trucks">
+        <div class="page-header">
+          <h1>İlan Yönetimi</h1>
+          <p>Araç ilanlarını ekle, düzenle veya sil</p>
+        </div>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input class="search-input" type="text" placeholder="🔍 Araç ara..." id="search-input" oninput="renderTable()"/>
+            <select class="filter-select" id="filter-status" onchange="renderTable()">
+              <option value="">Tüm Durumlar</option>
+              <option value="active">Aktif</option>
+              <option value="passive">Pasif</option>
+            </select>
+            <select class="filter-select" id="filter-cat" onchange="renderTable()">
+              <option value="">Tüm Kategoriler</option>
+              <option value="Hafif Ticari">Hafif Ticari</option>
+              <option value="Orta Kamyon">Orta Kamyon</option>
+              <option value="Ağır Kamyon">Ağır Kamyon</option>
+              <option value="Çekici">Çekici</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="openModal()">＋ Yeni İlan Ekle</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fotoğraf</th><th>Marka / Model</th><th>Yıl</th><th>KM</th><th>Fiyat</th><th>Kategori</th><th>Durum</th><th>İşlemler</th></tr></thead>
+            <tbody id="trucks-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- AYARLAR -->
+      <div class="page" id="page-settings">
+        <div class="page-header">
+          <h1>Ayarlar</h1>
+          <p>Site ve admin panel ayarları</p>
+        </div>
+        <div class="settings-card">
+          <h3>🔐 Şifre Değiştir</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Yeni Kullanıcı Adı</label>
+              <input type="text" id="new-user" placeholder="admin"/>
+            </div>
+            <div class="form-group">
+              <label>Yeni Şifre</label>
+              <input type="password" id="new-pass" placeholder="••••••••"/>
+            </div>
+          </div>
+          <div style="margin-top:16px">
+            <button class="btn btn-primary" onclick="saveCredentials()">💾 Kaydet</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>🗑️ Veri Yönetimi</h3>
+          <p style="color:var(--muted);font-size:.88rem;margin-bottom:16px;">Tüm ilan verilerini sıfırla. Bu işlem geri alınamaz!</p>
+          <button class="btn btn-danger" onclick="confirmClearAll()">🗑️ Tüm İlanları Sil</button>
+        </div>
+        <div class="settings-card">
+          <h3>📤 Veri Aktar</h3>
+          <p style="color:var(--muted);font-size:.88rem;margin-bottom:16px;">İlanları JSON olarak dışa aktar veya içe aktar.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-outline" onclick="exportData()">⬇️ Dışa Aktar (JSON)</button>
+            <label class="btn btn-outline" style="cursor:pointer;">⬆️ İçe Aktar (JSON)<input type="file" accept=".json" style="display:none" onchange="importData(event)"/></label>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── MODAL: İLAN EKLE/DÜZENLE ── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Yeni İlan Ekle</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Marka *</label>
+          <input type="text" id="f-brand" placeholder="örn: Mercedes"/>
+        </div>
+        <div class="form-group">
+          <label>Model *</label>
+          <input type="text" id="f-model" placeholder="örn: Actros 1845"/>
+        </div>
+        <div class="form-group">
+          <label>Yıl *</label>
+          <input type="number" id="f-year" placeholder="2020" min="1990" max="2030"/>
+        </div>
+        <div class="form-group">
+          <label>KM</label>
+          <input type="text" id="f-km" placeholder="örn: 150.000"/>
+        </div>
+        <div class="form-group">
+          <label>Fiyat (TL) *</label>
+          <input type="text" id="f-price" placeholder="örn: 985.000"/>
+        </div>
+        <div class="form-group">
+          <label>Kategori</label>
+          <select id="f-cat">
+            <option value="Hafif Ticari">Hafif Ticari</option>
+            <option value="Orta Kamyon">Orta Kamyon</option>
+            <option value="Ağır Kamyon">Ağır Kamyon</option>
+            <option value="Çekici">Çekici</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Yakıt Tipi</label>
+          <select id="f-fuel">
+            <option value="Dizel">Dizel</option>
+            <option value="Benzin">Benzin</option>
+            <option value="LPG">LPG</option>
+            <option value="Elektrik">Elektrik</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Vites</label>
+          <select id="f-gear">
+            <option value="Manuel">Manuel</option>
+            <option value="Otomatik">Otomatik</option>
+            <option value="Yarı Otomatik">Yarı Otomatik</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Kapasite / Tonaj</label>
+          <input type="text" id="f-ton" placeholder="örn: 3.5 Ton"/>
+        </div>
+        <div class="form-group">
+          <label>Durum</label>
+          <select id="f-status">
+            <option value="active">Aktif (Sitede Görünsün)</option>
+            <option value="passive">Pasif (Gizle)</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Açıklama</label>
+          <textarea id="f-desc" placeholder="Araç hakkında ek bilgiler..."></textarea>
+        </div>
+        <div class="form-group full">
+          <label>Fotoğraflar</label>
+          <div class="img-upload-area" id="upload-area">
+            <input type="file" accept="image/*" multiple onchange="handleImages(event)"/>
+            <div class="upload-icon">📷</div>
+            <p>Fotoğraf yüklemek için tıklayın veya sürükleyin<br><small>JPG, PNG — Birden fazla seçebilirsiniz</small></p>
+          </div>
+          <div class="img-previews" id="img-previews"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">İptal</button>
+      <button class="btn btn-success" onclick="saveTruck()">💾 Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CONFIRM DIALOG ── -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">⚠️</div>
+    <h3 id="confirm-title">Emin misiniz?</h3>
+    <p id="confirm-msg">Bu işlem geri alınamaz.</p>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="closeConfirm()">İptal</button>
+      <button class="btn btn-danger" id="confirm-ok-btn">Sil</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── CREDENTIALS ──
+  const DEFAULT_USER = 'admin';
+  const DEFAULT_PASS = 'ciftyurek2024';
+
+  function getCreds() {
+    return {
+      user: localStorage.getItem('cfy_user') || DEFAULT_USER,
+      pass: localStorage.getItem('cfy_pass') || DEFAULT_PASS
+    };
+  }
+
+  // ── LOGIN ──
+  function doLogin() {
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value;
+    const creds = getCreds();
+    if (u === creds.user && p === creds.pass) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-screen').style.display = 'block';
+      refreshAll();
+    } else {
+      document.getElementById('login-error').style.display = 'block';
+    }
+  }
+
+  function doLogout() {
+    document.getElementById('admin-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+  }
+
+  // ── PAGE NAV ──
+  function showPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'dashboard') refreshDashboard();
+    if (name === 'trucks') renderTable();
+  }
+
+  // ── DATA ──
+  function getTrucks() {
+    return JSON.parse(localStorage.getItem('cfy_trucks') || '[]');
+  }
+  function saveTrucks(arr) {
+    localStorage.setItem('cfy_trucks', JSON.stringify(arr));
+  }
+
+  // ── STATS ──
+  function refreshDashboard() {
+    const trucks = getTrucks();
+    const active = trucks.filter(t => t.status === 'active');
+    const passive = trucks.filter(t => t.status === 'passive');
+    const brands = [...new Set(trucks.map(t => t.brand))];
+    document.getElementById('stat-total').textContent = trucks.length;
+    document.getElementById('stat-active').textContent = active.length;
+    document.getElementById('stat-passive').textContent = passive.length;
+    document.getElementById('stat-brands').textContent = brands.length;
+
+    const tbody = document.getElementById('dash-table-body');
+    if (!trucks.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🚛</div><p>Henüz ilan yok.</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = trucks.slice(0,8).map(t => `
+      <tr>
+        <td>${t.images && t.images[0] ? `<img class="truck-thumb" src="${t.images[0]}" alt=""/>` : '<div class="truck-thumb-placeholder">🚛</div>'}</td>
+        <td><strong>${t.brand} ${t.model}</strong></td>
+        <td>${t.year}</td>
+        <td class="price-cell">${t.price} TL</td>
+        <td><span class="badge badge-${t.status === 'active' ? 'active' : 'passive'}">${t.status === 'active' ? '✓ Aktif' : '✕ Pasif'}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="editTruck('${t.id}');showPage('trucks',document.querySelector('[onclick*=trucks]'))">Düzenle</button></td>
+      </tr>`).join('');
+  }
+
+  function refreshAll() { refreshDashboard(); renderTable(); }
+
+  // ── TABLE ──
+  function renderTable() {
+    let trucks = getTrucks();
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const statusF = document.getElementById('filter-status').value;
+    const catF = document.getElementById('filter-cat').value;
+
+    if (search) trucks = trucks.filter(t => (t.brand + ' ' + t.model).toLowerCase().includes(search));
+    if (statusF) trucks = trucks.filter(t => t.status === statusF);
+    if (catF) trucks = trucks.filter(t => t.category === catF);
+
+    const tbody = document.getElementById('trucks-table-body');
+    if (!trucks.length) {
+      tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🚛</div><p>İlan bulunamadı.</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = trucks.map(t => `
+      <tr>
+        <td>${t.images && t.images[0] ? `<img class="truck-thumb" src="${t.images[0]}" alt=""/>` : '<div class="truck-thumb-placeholder">🚛</div>'}</td>
+        <td><strong>${t.brand}</strong><br><small style="color:var(--muted)">${t.model}</small></td>
+        <td>${t.year}</td>
+        <td>${t.km || '-'}</td>
+        <td class="price-cell">${t.price} TL</td>
+        <td><span class="badge badge-cat">${t.category || '-'}</span></td>
+        <td><span class="badge badge-${t.status === 'active' ? 'active' : 'passive'}">${t.status === 'active' ? '✓ Aktif' : '✕ Pasif'}</span></td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-outline btn-sm" onclick="editTruck('${t.id}')">✏️ Düzenle</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDelete('${t.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>`).join('');
+  }
+
+  // ── MODAL ──
+  let editingId = null;
+  let currentImages = [];
+
+  function openModal(truck = null) {
+    editingId = truck ? truck.id : null;
+    currentImages = truck && truck.images ? [...truck.images] : [];
+    document.getElementById('modal-title').textContent = truck ? '✏️ İlanı Düzenle' : '➕ Yeni İlan Ekle';
+    document.getElementById('f-brand').value = truck ? truck.brand : '';
+    document.getElementById('f-model').value = truck ? truck.model : '';
+    document.getElementById('f-year').value = truck ? truck.year : '';
+    document.getElementById('f-km').value = truck ? truck.km : '';
+    document.getElementById('f-price').value = truck ? truck.price : '';
+    document.getElementById('f-cat').value = truck ? (truck.category || 'Hafif Ticari') : 'Hafif Ticari';
+    document.getElementById('f-fuel').value = truck ? (truck.fuel || 'Dizel') : 'Dizel';
+    document.getElementById('f-gear').value = truck ? (truck.gear || 'Manuel') : 'Manuel';
+    document.getElementById('f-ton').value = truck ? (truck.ton || '') : '';
+    document.getElementById('f-status').value = truck ? truck.status : 'active';
+    document.getElementById('f-desc').value = truck ? (truck.desc || '') : '';
+    renderPreviews();
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+    editingId = null; currentImages = [];
+  }
+
+  function editTruck(id) {
+    const truck = getTrucks().find(t => t.id === id);
+    if (truck) openModal(truck);
+  }
+
+  // ── IMAGES ──
+  function handleImages(e) {
+    const files = Array.from(e.target.files);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        currentImages.push(ev.target.result);
+        renderPreviews();
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  }
+
+  function renderPreviews() {
+    const wrap = document.getElementById('img-previews');
+    wrap.innerHTML = currentImages.map((src, i) => `
+      <div class="img-preview-item">
+        <img src="${src}" alt=""/>
+        <button class="remove-img" onclick="removeImg(${i})">✕</button>
+      </div>`).join('');
+  }
+
+  function removeImg(i) {
+    currentImages.splice(i, 1);
+    renderPreviews();
+  }
+
+  // ── SAVE ──
+  function saveTruck() {
+    const brand = document.getElementById('f-brand').value.trim();
+    const model = document.getElementById('f-model').value.trim();
+    const year  = document.getElementById('f-year').value.trim();
+    const price = document.getElementById('f-price').value.trim();
+    if (!brand || !model || !year || !price) { showToast('Zorunlu alanları doldurun!', 'error'); return; }
+
+    const trucks = getTrucks();
+    const data = {
+      id: editingId || Date.now().toString(),
+      brand, model, year,
+      km:     document.getElementById('f-km').value.trim(),
+      price,
+      category: document.getElementById('f-cat').value,
+      fuel:   document.getElementById('f-fuel').value,
+      gear:   document.getElementById('f-gear').value,
+      ton:    document.getElementById('f-ton').value.trim(),
+      status: document.getElementById('f-status').value,
+      desc:   document.getElementById('f-desc').value.trim(),
+      images: currentImages,
+      updatedAt: new Date().toISOString()
+    };
+
+    if (editingId) {
+      const idx = trucks.findIndex(t => t.id === editingId);
+      trucks[idx] = data;
+      showToast('✅ İlan güncellendi!', 'success');
+    } else {
+      data.createdAt = data.updatedAt;
+      trucks.unshift(data);
+      showToast('✅ İlan eklendi!', 'success');
+    }
+    saveTrucks(trucks);
+    closeModal();
+    renderTable();
+    refreshDashboard();
+  }
+
+  // ── DELETE ──
+  let deleteTargetId = null;
+  function confirmDelete(id) {
+    deleteTargetId = id;
+    const truck = getTrucks().find(t => t.id === id);
+    document.getElementById('confirm-title').textContent = 'İlanı Sil';
+    document.getElementById('confirm-msg').textContent = `"${truck.brand} ${truck.model}" ilanını silmek istediğinize emin misiniz?`;
+    document.getElementById('confirm-ok-btn').onclick = () => { doDelete(deleteTargetId); closeConfirm(); };
+    document.getElementById('confirm-overlay').classList.add('open');
+  }
+
+  function doDelete(id) {
+    const trucks = getTrucks().filter(t => t.id !== id);
+    saveTrucks(trucks);
+    renderTable(); refreshDashboard();
+    showToast('🗑️ İlan silindi.', 'error');
+  }
+
+  function confirmClearAll() {
+    document.getElementById('confirm-title').textContent = 'Tüm İlanları Sil';
+    document.getElementById('confirm-msg').textContent = 'Tüm ilanlar kalıcı olarak silinecek. Bu işlem geri alınamaz!';
+    document.getElementById('confirm-ok-btn').onclick = () => { saveTrucks([]); renderTable(); refreshDashboard(); closeConfirm(); showToast('Tüm ilanlar silindi.', 'error'); };
+    document.getElementById('confirm-overlay').classList.add('open');
+  }
+
+  function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); }
+
+  // ── SETTINGS ──
+  function saveCredentials() {
+    const u = document.getElementById('new-user').value.trim();
+    const p = document.getElementById('new-pass').value.trim();
+    if (!u || !p) { showToast('Kullanıcı adı ve şifre boş olamaz!', 'error'); return; }
+    localStorage.setItem('cfy_user', u);
+    localStorage.setItem('cfy_pass', p);
+    showToast('✅ Giriş bilgileri güncellendi!', 'success');
+  }
+
+  // ── EXPORT / IMPORT ──
+  function exportData() {
+    const data = JSON.stringify(getTrucks(), null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'ciftyurek-ilanlar.json';
+    a.click();
+    showToast('⬇️ Veriler dışa aktarıldı.', 'success');
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!Array.isArray(data)) throw new Error();
+        saveTrucks(data);
+        renderTable(); refreshDashboard();
+        showToast(`✅ ${data.length} ilan içe aktarıldı!`, 'success');
+      } catch { showToast('Geçersiz JSON dosyası!', 'error'); }
+    };
+    reader.readAsText(file);
+  }
+
+  // ── TOAST ──
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── CLOSE MODAL ON OUTSIDE CLICK ──
+  document.getElementById('modal-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Auto-focus
+  document.getElementById('login-user').focus();
+</script>
+</body>
+</html>
